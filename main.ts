@@ -1,18 +1,23 @@
 // Entry for "The Moon Finally Answers Back".
 // One line, written offline, to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR).
 // Node 22 runs this TypeScript as it is; nothing is installed and nothing is fetched.
+// Node built-ins only, so both imports come first and alphabetically: fs before path.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+// ---------------------------------------------------------------------------
+// The answer line: pure data. Nothing below this banner touches the disk, the
+// clock, a random seed or the network, so the same line is picked every run.
+// ---------------------------------------------------------------------------
+
 const LIMIT = 240;
-const ARTIFACT = "entry.txt";
 const CHOKED_LEAD = "You howled, you wished, you promised — and in four billion years not one of you came";
 
-type Line = { tag: string; body: string };
+type Line = { readonly tag: string; readonly body: string };
 
-// Lines the Moon could have said, kept here so the chosen one can be swapped without touching the writer.
-const RIVALS: Line[] = [
+// Every line the Moon could have said, held as data so the pick can change without touching the writer.
+const RIVALS: readonly Line[] = [
   {
     tag: "updates",
     body: " back for updates. Fine: I answered.",
@@ -40,7 +45,17 @@ const RIVALS: Line[] = [
 ];
 
 // Which rival ships. Every rival shares the opening clause, so a wrong tag still reads as a whole line.
-const SHIPPED = "updates";
+const SHIPPED: string = "updates";
+
+// ---------------------------------------------------------------------------
+// Where the bytes land: the only I/O below, the artifact name and the dir.
+// ---------------------------------------------------------------------------
+
+const ARTIFACT = "entry.txt";
+
+function outputDir(): string {
+  return process.env.MAKEFUN_OUTPUT_DIR || "/output";
+}
 
 function size(text: string): number {
   return [...text].length;
@@ -79,12 +94,14 @@ function choose(): { text: string; tag: string; note: string } {
 }
 
 // Trailing and leading white space never reaches the file: the line is trimmed here and re-gated,
-// so the bytes on disk are the bytes that were measured.
+// so the bytes on disk are the bytes that were measured. An empty remainder is its own failure,
+// kept separate from the gate below so the message says what actually went wrong.
 function emit(text: string): string {
   const clean = text.trim();
+  if (!clean) throw new Error("trimmed line is empty");
   const bad = refusal(clean);
   if (bad) throw new Error(`trimmed line no longer passes the gate (${bad})`);
-  const dir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+  const dir = outputDir();
   try {
     mkdirSync(dir, { recursive: true });
   } catch (err) {
