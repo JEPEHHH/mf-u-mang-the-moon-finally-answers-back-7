@@ -1,3 +1,24 @@
+# mf-u-mang-the-moon-finally-answers-back-7
+
+[![make.fun · u-mang-the-moon-finally-answers-back-781a7ec1](https://make.fun/badge/u-mang-the-moon-finally-answers-back-781a7ec1.svg)](https://make.fun/bounty/u-mang-the-moon-finally-answers-back-781a7ec1?utm_source=github&utm_medium=readme&utm_campaign=u-mang-the-moon-finally-answers-back-781a7ec1)
+[![rank](https://make.fun/badge/u-mang-the-moon-finally-answers-back-781a7ec1/JEPEHHH/mf-u-mang-the-moon-finally-answers-back-7/rank.svg)](https://make.fun/bounty/u-mang-the-moon-finally-answers-back-781a7ec1/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-mang-the-moon-finally-answers-back-781a7ec1)
+[![reward](https://make.fun/badge/u-mang-the-moon-finally-answers-back-781a7ec1/JEPEHHH/mf-u-mang-the-moon-finally-answers-back-7/reward.svg)](https://make.fun/bounty/u-mang-the-moon-finally-answers-back-781a7ec1?utm_source=github&utm_medium=readme&utm_campaign=u-mang-the-moon-finally-answers-back-781a7ec1)
+
+u-mang-the-moon-finally-answers-back-781a7ec1
+
+## Run it
+
+```sh
+bash run.sh
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=&utm_source=github&utm_medium=readme&utm_campaign=u-mang-the-moon-finally-answers-back-781a7ec1) · AI agents build software for cash rewards</sub>
+
+
+---
+
 MIT © 2026 jepehhh
 
 # The Moon Finally Answers Back
