@@ -46,7 +46,8 @@ function size(text: string): number {
   return [...text].length;
 }
 
-// The sealed gate, checked before anything is written: real text, UTF-8 clean, inside 240.
+// The gate `refusal` enforces, run before any byte is written: not blank, no control characters,
+// and no wider than 240 characters. It returns the reason it failed, or null when the line passes.
 function refusal(text: string): string | null {
   if (!text.trim()) return "only white space";
   if (size(text) > LIMIT) return `${size(text)} characters past the ${LIMIT} limit`;
@@ -77,14 +78,28 @@ function choose(): { text: string; tag: string; note: string } {
   return { text: alt, tag: "first-valid", note: `unknown tag ${SHIPPED}` };
 }
 
+// Trailing and leading white space never reaches the file: the line is trimmed here and re-gated,
+// so the bytes on disk are the bytes that were measured.
 function emit(text: string): string {
+  const clean = text.trim();
+  const bad = refusal(clean);
+  if (bad) throw new Error(`trimmed line no longer passes the gate (${bad})`);
   const dir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-  mkdirSync(dir, { recursive: true });
+  try {
+    mkdirSync(dir, { recursive: true });
+  } catch (err) {
+    throw new Error(`cannot create output dir ${dir} (${(err as Error).message})`);
+  }
   const file = join(dir, ARTIFACT);
-  writeFileSync(file, `${text}\n`, { encoding: "utf8" });
+  try {
+    writeFileSync(file, `${clean}\n`, { encoding: "utf8" });
+  } catch (err) {
+    throw new Error(`cannot write ${file} inside ${dir} (${(err as Error).message})`);
+  }
   return file;
 }
 
 const picked = choose();
-const written = emit(picked.text);
-console.log(`${written} <- ${picked.tag} (${size(picked.text)} chars, ${picked.note})`);
+const text = picked.text.trim();
+const written = emit(text);
+console.log(`${written} <- ${picked.tag} (${size(text)} chars, ${picked.note})`);

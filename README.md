@@ -35,6 +35,11 @@ reader with three words of the Moon's own timekeeping.
     You howled, you wished, you promised — and in four billion years not one of
     you came back for updates. Fine: I answered.
 
+The output is deterministic. Nothing here reads a clock, a random seed or a
+network, so the same rival is picked every run, the line is trimmed to the same
+bytes, and the same one-line report comes back on stdout. Re-run it and the file
+does not change.
+
 ## Run
 
     node main.ts
