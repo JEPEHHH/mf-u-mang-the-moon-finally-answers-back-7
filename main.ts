@@ -1,80 +1,90 @@
 // Entry for "The Moon Finally Answers Back".
-// Runs offline on Node 22, writes the submitted line to the output directory.
+// One line, written offline, to /output/entry.txt (or $MAKEFUN_OUTPUT_DIR).
+// Node 22 runs this TypeScript as it is; nothing is installed and nothing is fetched.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const GATE_MAX = 240;
+const LIMIT = 240;
+const ARTIFACT = "entry.txt";
+const CHOKED_LEAD = "You howled, you wished, you promised — and in four billion years not one of you came";
 
-type Candidate = { id: string; text: string };
+type Line = { tag: string; body: string };
 
-const CANDIDATES: Candidate[] = [
+// Lines the Moon could have said, kept here so the chosen one can be swapped without touching the writer.
+const RIVALS: Line[] = [
   {
-    id: "updates",
-    text:
-      "You howled, you wished, you promised — and in four billion years not one of you came back for updates. Fine: I answered.",
+    tag: "updates",
+    body: " back for updates. Fine: I answered.",
   },
   {
-    id: "craters",
-    text:
-      "Yes, I heard every 2 a.m. promise to change. Nothing about a crater changes, and the craters are all mine — do the math, Gary.",
+    tag: "craters",
+    body: " back for updates. The craters are all mine, and nothing about a crater changes. Do the math, Gary.",
   },
   {
-    id: "helmet",
-    text:
-      "Yes, I heard the whole wish at 2 a.m. — then one of you landed in a helmet and asked all of it again. Write it down, Neil.",
+    tag: "helmet",
+    body: " back for updates — then one of you landed in a helmet and asked the whole thing again. Write it down, Neil.",
   },
   {
-    id: "light",
-    text:
-      "Fine, I answered. Nothing is fixed by it — you planted a flag and left, and Neil was the only man who ever thanked me in a helmet.",
+    tag: "light",
+    body: " back for updates. Fine, I answered; you planted a flag and left, and Neil was the only man who thanked me.",
   },
   {
-    id: "moonlight",
-    text:
-      "Every one of you promised me at 2 o'clock. So I quit the moonlight years ago — the light is the Sun's, you just can't see the seam.",
+    tag: "moonlight",
+    body: " back for updates. I quit the moonlight years ago — the light is the Sun's, you just can't see the seam.",
   },
   {
-    id: "bicycle",
-    text: "It's true, I never learned to brake. Starve me and I walk straight at you, once a month, knocking over the tide.",
+    tag: "bicycle",
+    body: " back for updates. We never learned to brake, and once a month we walk straight at your tide, starving.",
   },
 ];
 
-// The line is picked here, once, so a build either ships the best candidate or the first valid one.
-const PICKED = "updates";
+// Which rival ships. Every rival shares the opening clause, so a wrong tag still reads as a whole line.
+const SHIPPED = "updates";
 
-function visibleLength(s: string): number {
-  return [...s].length;
+function size(text: string): number {
+  return [...text].length;
 }
 
-// The gate: UTF-8, 1..240 characters, never only white space.
-function gate(text: string): string | null {
-  if (text.trim().length === 0) return "empty after trimming";
-  const n = visibleLength(text);
-  if (n > GATE_MAX) return `${n} characters, over ${GATE_MAX}`;
+// The sealed gate, checked before anything is written: real text, UTF-8 clean, inside 240.
+function refusal(text: string): string | null {
+  if (!text.trim()) return "only white space";
+  if (size(text) > LIMIT) return `${size(text)} characters past the ${LIMIT} limit`;
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(text)) return "control characters";
   return null;
 }
 
-function pick(list: Candidate[], wanted: string): Candidate {
-  const chosen = list.find((c) => c.id === wanted) ?? list[0];
-  const problem = gate(chosen.text);
-  if (problem) throw new Error(`candidate ${chosen.id} fails the gate: ${problem}`);
-  return chosen;
+function compose(line: Line): string {
+  return (line.body.startsWith(" ") ? CHOKED_LEAD + line.body : line.body).trim();
 }
 
-function outputDir(): string {
-  return process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+// Never throws on a bad pick: the first rival that passes the gate ships, and the chosen one only reports.
+function choose(): { text: string; tag: string; note: string } {
+  const first = RIVALS.find((l) => l.tag === SHIPPED);
+  if (first) {
+    const text = compose(first);
+    const bad = refusal(text);
+    if (!bad) return { text, tag: first.tag, note: "shipped" };
+    for (const l of RIVALS) {
+      if (l === first) continue;
+      const alt = compose(l);
+      if (!refusal(alt)) return { text: alt, tag: l.tag, note: `fallback, ${first.tag}: ${bad}` };
+    }
+    throw new Error(`no rival passes the gate (${first.tag}: ${bad})`);
+  }
+  const alt = RIVALS.map(compose).find((t) => !refusal(t));
+  if (!alt) throw new Error("no rival passes the gate");
+  return { text: alt, tag: "first-valid", note: `unknown tag ${SHIPPED}` };
 }
 
 function emit(text: string): string {
-  const dir = outputDir();
+  const dir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
   mkdirSync(dir, { recursive: true });
-  const file = join(dir, "entry.txt");
-  writeFileSync(file, text + "\n", { encoding: "utf8" });
+  const file = join(dir, ARTIFACT);
+  writeFileSync(file, `${text}\n`, { encoding: "utf8" });
   return file;
 }
 
-const line = pick(CANDIDATES, PICKED);
-const where = emit(line.text);
-console.log(`wrote ${where} - candidate ${line.id}, ${visibleLength(line.text)} characters`);
+const picked = choose();
+const written = emit(picked.text);
+console.log(`${written} <- ${picked.tag} (${size(picked.text)} chars, ${picked.note})`);
